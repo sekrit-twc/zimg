@@ -113,7 +113,7 @@ inline FORCE_INLINE uint16x8_t resize_line8_h_u16_neon_xiter(unsigned j, const u
 		accum_hi = vmlal_high_s16(accum_hi, x, c);
 	};
 
-	unsigned k_end = Taps > 0 ? 0 : floor_n(filter_width + 1, 8);
+	unsigned k_end = Taps > 0 ? 0 : floor_n(filter_width, 8);
 
 	for (unsigned k = 0; k < k_end; k += 8) {
 		coeffs = vld1q_s16(filter_coeffs + k);
@@ -512,10 +512,10 @@ public:
 		m_desc.step = 8;
 		m_desc.scratchpad_size = (ceil_n(checked_size_t{ filter.input_width }, 8) * sizeof(uint16_t) * 8).get();
 
-		if (filter.filter_width <= 8)
-			m_func = resize_line8_h_u16_neon_jt_small[filter.filter_width - 1];
-		else
+		if (filter.filter_width > 8)
 			m_func = resize_line8_h_u16_neon_jt_large[filter.filter_width % 8];
+		else
+			m_func = resize_line8_h_u16_neon_jt_small[filter.filter_width - 1];
 	} catch (const std::overflow_error &) {
 		error::throw_<error::OutOfMemory>();
 	}
