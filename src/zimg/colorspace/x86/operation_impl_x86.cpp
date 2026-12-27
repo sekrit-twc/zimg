@@ -68,6 +68,38 @@ std::unique_ptr<Operation> create_inverse_gamma_operation_x86(const TransferFunc
 	return ret;
 }
 
+std::unique_ptr<Operation> create_arib_b67_operation_x86(const Matrix3x3 &m, float scale, CPUClass cpu)
+{
+	X86Capabilities caps = query_x86_capabilities();
+	std::unique_ptr<Operation> ret;
+
+	if (cpu_is_autodetect(cpu)) {
+		if (!ret && caps.avx2 && caps.fma)
+			ret = create_arib_b67_operation_avx2(m, scale);
+	} else {
+		if (!ret && cpu >= CPUClass::X86_AVX2)
+			ret = create_arib_b67_operation_avx2(m, scale);
+	}
+
+	return ret;
+}
+
+std::unique_ptr<Operation> create_inverse_arib_b67_operation_x86(const Matrix3x3 &m, float scale, CPUClass cpu)
+{
+	X86Capabilities caps = query_x86_capabilities();
+	std::unique_ptr<Operation> ret;
+
+	if (cpu_is_autodetect(cpu)) {
+		if (!ret && caps.avx2 && caps.fma)
+			ret = create_inverse_arib_b67_operation_avx2(m, scale);
+	} else {
+		if (!ret && cpu >= CPUClass::X86_AVX2)
+			ret = create_inverse_arib_b67_operation_avx2(m, scale);
+	}
+
+	return ret;
+}
+
 } // namespace zimg::colorspace
 
 #endif // ZIMG_X86

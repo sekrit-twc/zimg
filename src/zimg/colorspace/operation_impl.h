@@ -64,18 +64,20 @@ std::unique_ptr<Operation> create_inverse_gamma_operation(const TransferFunction
  *
  * @param m RGB to YUV conversion matrix for color primaries
  * @param params parameters
+ * @param cpu create operation optimized for given cpu
  * @return concrete operation
  */
-std::unique_ptr<Operation> create_arib_b67_operation(const Matrix3x3 &m, const OperationParams &params);
+std::unique_ptr<Operation> create_arib_b67_operation(const Matrix3x3 &m, const OperationParams &params, CPUClass cpu);
 
 /**
  * Create operation consisting of converting ARIB STD-B67 to linear light using display-referred EOTF.
  *
  * @param m RGB to YUV conversion matrix for color primaries
  * @param params parameters
+ * @param cpu create operation optimized for given cpu
  * @return concrete operation
  */
-std::unique_ptr<Operation> create_inverse_arib_b67_operation(const Matrix3x3 &m, const OperationParams &params);
+std::unique_ptr<Operation> create_inverse_arib_b67_operation(const Matrix3x3 &m, const OperationParams &params, CPUClass cpu);
 
 } // namespace zimg::colorspace
 
