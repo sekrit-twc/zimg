@@ -342,20 +342,36 @@ std::unique_ptr<Operation> create_inverse_gamma_operation(const TransferFunction
 	return ret;
 }
 
-std::unique_ptr<Operation> create_arib_b67_operation(const Matrix3x3 &m, const OperationParams &params)
+std::unique_ptr<Operation> create_arib_b67_operation(const Matrix3x3 &m, const OperationParams &params, CPUClass cpu)
 {
 	zassert_d(!params.scene_referred, "must be display-referred");
 
 	TransferFunction func = select_transfer_function(TransferCharacteristics::ARIB_B67, params.peak_luminance, false);
-	return std::make_unique<AribB67OperationC>(m[0][0], m[0][1], m[0][2], func.to_gamma_scale);
+	std::unique_ptr<Operation> ret;
+
+#if defined(ZIMG_X86)
+	ret = create_arib_b67_operation_x86(m, func.to_gamma_scale, cpu);
+#endif
+	if (!ret)
+		ret = std::make_unique<AribB67OperationC>(m[0][0], m[0][1], m[0][2], func.to_gamma_scale);
+
+	return ret;
 }
 
-std::unique_ptr<Operation> create_inverse_arib_b67_operation(const Matrix3x3 &m, const OperationParams &params)
+std::unique_ptr<Operation> create_inverse_arib_b67_operation(const Matrix3x3 &m, const OperationParams &params, CPUClass cpu)
 {
 	zassert_d(!params.scene_referred, "must be display-referred");
 
 	TransferFunction func = select_transfer_function(TransferCharacteristics::ARIB_B67, params.peak_luminance, false);
-	return std::make_unique<AribB67InverseOperationC>(m[0][0], m[0][1], m[0][2], func.to_linear_scale);
+	std::unique_ptr<Operation> ret;
+
+#if defined(ZIMG_X86)
+	ret = create_inverse_arib_b67_operation_x86(m, func.to_linear_scale, cpu);
+#endif
+	if (!ret)
+		ret = std::make_unique<AribB67InverseOperationC>(m[0][0], m[0][1], m[0][2], func.to_linear_scale);
+
+	return ret;
 }
 
 std::unique_ptr<Operation> create_cl_yuv_to_rgb_operation(const ColorspaceDefinition &in, const ColorspaceDefinition &out, const OperationParams &params, CPUClass cpu)

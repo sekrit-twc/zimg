@@ -114,4 +114,49 @@ TEST(ColorspaceConversionAVX2Test, test_transfer_lut)
 	          expected_sha1[3], expected_togamma_snr);
 }
 
+TEST(ColorspaceConversionAVX2Test, test_transfer_arib_b67)
+{
+	using namespace zimg::colorspace;
+
+	if (!zimg::query_x86_capabilities().avx2 || !zimg::query_x86_capabilities().fma) {
+		SUCCEED() << "avx2/fma not available, skipping";
+		return;
+	}
+
+	const ColorspaceDefinition csp_linear{ MatrixCoefficients::RGB, TransferCharacteristics::LINEAR, ColorPrimaries::REC_2020 };
+	const ColorspaceDefinition csp_b67{ MatrixCoefficients::RGB, TransferCharacteristics::ARIB_B67, ColorPrimaries::REC_2020 };
+
+	// Test both aligned (640x480) and unaligned tail width (645x17) in display-referred mode.
+	const unsigned sizes[][2] = { { 640, 480 }, { 645, 17 } };
+	for (const auto &sz : sizes) {
+		const unsigned w = sz[0];
+		const unsigned h = sz[1];
+
+		for (int inv = 0; inv <= 1; ++inv) {
+			SCOPED_TRACE(inv ? "b67->linear (2020)" : "linear->b67 (2020)");
+			auto builder = zimg::colorspace::ColorspaceConversion{ w, h }
+				.set_csp_in(inv ? csp_b67 : csp_linear)
+				.set_csp_out(inv ? csp_linear : csp_b67)
+				.set_peak_luminance(1000.0)
+				.set_approximate_gamma(false);
+
+			auto filter_c = builder.set_cpu(zimg::CPUClass::NONE).create();
+			auto filter_avx2 = builder.set_cpu(zimg::CPUClass::X86_AVX2).create();
+
+			ASSERT_TRUE(filter_c);
+			ASSERT_TRUE(filter_avx2);
+
+			graphengine::FilterValidation(filter_avx2.get(), { w, h, zimg::pixel_size(zimg::PixelType::FLOAT) })
+				.set_reference_filter(filter_c.get(), 120.0)
+				.set_input_pixel_format(0, { zimg::pixel_depth(zimg::PixelType::FLOAT), true, false })
+				.set_input_pixel_format(1, { zimg::pixel_depth(zimg::PixelType::FLOAT), true, false })
+				.set_input_pixel_format(2, { zimg::pixel_depth(zimg::PixelType::FLOAT), true, false })
+				.set_output_pixel_format(0, { zimg::pixel_depth(zimg::PixelType::FLOAT), true, false })
+				.set_output_pixel_format(1, { zimg::pixel_depth(zimg::PixelType::FLOAT), true, false })
+				.set_output_pixel_format(2, { zimg::pixel_depth(zimg::PixelType::FLOAT), true, false })
+				.run();
+		}
+	}
+}
+
 #endif // ZIMG_X86
